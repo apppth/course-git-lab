@@ -125,6 +125,7 @@ class LabelRead(BaseModel):
 
 # --- Tasks ---
 
+
 class TaskCreate(Schema):
     project_id: int
     assignee_id: int | None = None
@@ -161,6 +162,7 @@ class TaskRead(BaseModel):
 
 
 # --- Comments ---
+
 
 class CommentCreate(Schema):
     task_id: int
