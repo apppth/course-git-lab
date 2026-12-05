@@ -13,21 +13,25 @@ REST API для управления задачами команды: польз
 .
 ├── app/
 │   ├── main.py        # приложение FastAPI и /health
-│   ├── config.py      # настройки (DATABASE_URL)
+│   ├── config.py      # настройки из переменных окружения
 │   ├── database.py    # движок SQLAlchemy и сессии
 │   ├── models.py      # ORM-модели пяти таблиц
 │   ├── schemas.py     # Pydantic-модели запросов и ответов
+│   ├── logging_config.py  # настройка логирования
 │   ├── crud.py        # общие помощники: 404, 409, CRUD
 │   └── routers/       # роутеры users, projects, labels, tasks, comments
+├── tests/            # тесты pytest
 ├── alembic/
 │   ├── env.py
 │   └── versions/      # начальная миграция 0001_initial
 ├── alembic.ini
+├── pyproject.toml    # настройки ruff, mypy и pytest
 ├── Dockerfile
 ├── docker-compose.yml
 ├── .dockerignore
 ├── .env.example
-└── requirements.txt
+├── requirements.txt
+└── requirements-dev.txt   # зависимости для тестов и проверок
 ```
 
 ## Запуск в Docker Compose
@@ -58,6 +62,8 @@ volume `pgdata` и сохраняются между перезапусками.
 | `POSTGRES_PASSWORD` | `taskflow` | пароль БД |
 | `POSTGRES_DB` | `taskflow` | имя БД |
 | `DATABASE_URL` | — | URL для приложения и миграций вне Docker |
+| `LOG_LEVEL` | `INFO` | уровень логирования: `DEBUG`, `INFO`, `WARNING`, `ERROR`, `CRITICAL` |
+| `LOG_FORMAT` | `text` | формат записей: `text` или `json` |
 
 В Compose `DATABASE_URL` для API собирается автоматически и указывает на сервис `db`.
 
@@ -71,6 +77,56 @@ export DATABASE_URL=postgresql+psycopg://taskflow:taskflow@localhost:5432/taskfl
 alembic upgrade head
 uvicorn app.main:app --reload
 ```
+
+## Логирование
+
+Логирование настраивается переменными окружения и включается при старте приложения.
+
+| Переменная | Значения | Что делает |
+|---|---|---|
+| `LOG_LEVEL` | `DEBUG`, `INFO`, `WARNING`, `ERROR`, `CRITICAL` | минимальный уровень записей в логах |
+| `LOG_FORMAT` | `text`, `json` | вид записи: читаемая строка или JSON-объект |
+
+В коде используются все пять уровней:
+
+| Уровень | Когда пишется | Где |
+|---|---|---|
+| `DEBUG` | поиск записи по id, список изменённых полей, входящий запрос с параметрами | `app/crud.py`, `app/main.py` |
+| `INFO` | запуск и остановка приложения, успешное создание, обновление и удаление, ответы `2xx` | `app/main.py`, `app/crud.py` |
+| `WARNING` | запись не найдена (`404`), конфликт в БД (`409`), неверные входные данные (`422`) | `app/crud.py`, `app/main.py` |
+| `ERROR` | база недоступна при проверке `/health`, непредвиденная ошибка (`500`) с трассировкой | `app/main.py` |
+| `CRITICAL` | неверная конфигурация при старте, база данных недоступна во время запроса | `app/config.py`, `app/main.py` |
+
+Примеры:
+
+```bash
+LOG_LEVEL=DEBUG LOG_FORMAT=json uvicorn app.main:app --reload
+docker compose up --build          # уровень берётся из .env (по умолчанию INFO)
+LOG_LEVEL=DEBUG docker compose up --build
+docker compose logs -f api
+```
+
+Записи уровня `DEBUG` и `INFO` не показывают содержимое запросов целиком и пароли —
+только путь, параметры запроса и изменённые поля.
+
+## Тесты, проверки стиля и CI
+
+```bash
+pip install -r requirements-dev.txt
+export DATABASE_URL=postgresql+psycopg://taskflow:taskflow@localhost:5432/taskflow_test
+
+ruff format --check .   # проверка стиля
+ruff check .            # анализатор кода
+mypy app                # проверка типов
+pytest                  # тесты (схема тестовой БД создаётся миграциями)
+```
+
+CI (GitHub Actions, `../../.github/workflows/ci.yml`) запускается на каждый push и pull request
+в `main` и `develop` и состоит из трёх джоб:
+
+1. **Проверка стиля** — `ruff format --check`.
+2. **Проверка анализатором кода** — `ruff check` и `mypy`.
+3. **Проверка тестов** — `pytest` на сервисе PostgreSQL 16.
 
 ## Миграции
 

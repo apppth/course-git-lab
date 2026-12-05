@@ -1,0 +1,68 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+jobs:
+  style:
+    name: Проверка стиля (ruff format)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: students/apppth/taskflow-api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install ruff
+      - run: ruff format --check .
+
+  lint:
+    name: Проверка анализатором кода (ruff check, mypy)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: students/apppth/taskflow-api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements-dev.txt
+      - run: ruff check .
+      - run: mypy app
+
+  tests:
+    name: Проверка тестов (pytest)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: students/apppth/taskflow-api
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: taskflow
+          POSTGRES_PASSWORD: taskflow
+          POSTGRES_DB: taskflow_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U taskflow"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql+psycopg://taskflow:taskflow@localhost:5432/taskflow_test
+      LOG_LEVEL: DEBUG
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements-dev.txt
+      - run: pytest -v

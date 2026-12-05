@@ -62,16 +62,26 @@ def upgrade() -> None:
         sa.Column("updated_at", TIMESTAMP, server_default=sa.text("now()"), nullable=False),
         sa.PrimaryKeyConstraint("id", name=op.f("pk_tasks")),
         sa.ForeignKeyConstraint(
-            ["project_id"], ["projects.id"], name=op.f("fk_tasks_project_id_projects"), ondelete="CASCADE"
+            ["project_id"],
+            ["projects.id"],
+            name=op.f("fk_tasks_project_id_projects"),
+            ondelete="CASCADE",
         ),
         sa.ForeignKeyConstraint(
-            ["assignee_id"], ["users.id"], name=op.f("fk_tasks_assignee_id_users"), ondelete="SET NULL"
+            ["assignee_id"],
+            ["users.id"],
+            name=op.f("fk_tasks_assignee_id_users"),
+            ondelete="SET NULL",
         ),
         sa.ForeignKeyConstraint(
             ["label_id"], ["labels.id"], name=op.f("fk_tasks_label_id_labels"), ondelete="SET NULL"
         ),
-        sa.CheckConstraint("status in ('open', 'in_progress', 'done')", name=op.f("ck_tasks_status_valid")),
-        sa.CheckConstraint("priority in ('low', 'medium', 'high')", name=op.f("ck_tasks_priority_valid")),
+        sa.CheckConstraint(
+            "status in ('open', 'in_progress', 'done')", name=op.f("ck_tasks_status_valid")
+        ),
+        sa.CheckConstraint(
+            "priority in ('low', 'medium', 'high')", name=op.f("ck_tasks_priority_valid")
+        ),
     )
 
     op.create_table(
@@ -86,7 +96,9 @@ def upgrade() -> None:
             ["task_id"], ["tasks.id"], name=op.f("fk_comments_task_id_tasks"), ondelete="CASCADE"
         ),
         # Без ondelete: пользователя с комментариями БД не даст удалить
-        sa.ForeignKeyConstraint(["author_id"], ["users.id"], name=op.f("fk_comments_author_id_users")),
+        sa.ForeignKeyConstraint(
+            ["author_id"], ["users.id"], name=op.f("fk_comments_author_id_users")
+        ),
         sa.CheckConstraint("length(btrim(body)) > 0", name=op.f("ck_comments_body_not_blank")),
     )
 

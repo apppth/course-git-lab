@@ -1,16 +1,16 @@
 from logging.config import fileConfig
 
 from alembic import context
-from sqlalchemy import engine_from_config, pool
-
+from app import models  # noqa: F401 - регистрирует модели в Base.metadata
 from app.config import settings
 from app.database import Base
-from app import models  # noqa: F401 - регистрирует модели в Base.metadata
+from sqlalchemy import engine_from_config, pool
 
 config = context.config
 
 if config.config_file_name is not None:
-    fileConfig(config.config_file_name)
+    # Иначе fileConfig отключает уже созданные логгеры приложения
+    fileConfig(config.config_file_name, disable_existing_loggers=False)
 
 config.set_main_option("sqlalchemy.url", settings.database_url)
 target_metadata = Base.metadata

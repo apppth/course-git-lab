@@ -48,9 +48,7 @@ class Project(Base):
 
 class Label(Base):
     __tablename__ = "labels"
-    __table_args__ = (
-        CheckConstraint("color ~ '^#[0-9A-Fa-f]{6}$'", name="color_valid"),
-    )
+    __table_args__ = (CheckConstraint("color ~ '^#[0-9A-Fa-f]{6}$'", name="color_valid"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
@@ -68,12 +66,8 @@ class Task(Base):
     project_id: Mapped[int] = mapped_column(
         ForeignKey("projects.id", ondelete="CASCADE"), nullable=False
     )
-    assignee_id: Mapped[int | None] = mapped_column(
-        ForeignKey("users.id", ondelete="SET NULL")
-    )
-    label_id: Mapped[int | None] = mapped_column(
-        ForeignKey("labels.id", ondelete="SET NULL")
-    )
+    assignee_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    label_id: Mapped[int | None] = mapped_column(ForeignKey("labels.id", ondelete="SET NULL"))
     title: Mapped[str] = mapped_column(String(200), nullable=False)
     description: Mapped[str | None] = mapped_column(Text)
     status: Mapped[str] = mapped_column(String(32), nullable=False, server_default="open")
@@ -93,14 +87,10 @@ class Task(Base):
 
 class Comment(Base):
     __tablename__ = "comments"
-    __table_args__ = (
-        CheckConstraint("length(btrim(body)) > 0", name="body_not_blank"),
-    )
+    __table_args__ = (CheckConstraint("length(btrim(body)) > 0", name="body_not_blank"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    task_id: Mapped[int] = mapped_column(
-        ForeignKey("tasks.id", ondelete="CASCADE"), nullable=False
-    )
+    task_id: Mapped[int] = mapped_column(ForeignKey("tasks.id", ondelete="CASCADE"), nullable=False)
     author_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False)
     body: Mapped[str] = mapped_column(Text, nullable=False)
     created_at: Mapped[object] = server_now()
